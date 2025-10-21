@@ -5,6 +5,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ClipboardIcon } from 'lucide-react';
+import React, { ReactNode } from 'react';
 
 // Types and Interfaces
 type DepositStatus = 'pending' | 'failed' | 'successful';
@@ -78,6 +80,15 @@ export default function DepositsPage() {
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [depositStatuses, setDepositStatuses] = useLocalStorage<DepositStatusRecord>('depositStatuses', {});
 
+  const handleCopy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success('Copied to clipboard');
+    } catch {
+      toast.error('Failed to copy');
+    }
+  };
+
   const { data: deposits, isLoading } = useQuery<Deposit[]>({
     queryKey: ['deposits'],
     queryFn: async () => {
@@ -146,7 +157,7 @@ export default function DepositsPage() {
   
   
 
-  const renderCell = (deposit: Deposit, columnKey: keyof Deposit | 'actions') => {
+  const renderCell = (deposit: Deposit, columnKey: keyof Deposit | 'actions' | 'date') => {
     const isProcessing = processingId === deposit.id;
   switch (columnKey) {
       case 'user':
@@ -178,7 +189,7 @@ export default function DepositsPage() {
           </span>
           
         );
-        case 'transactionDate':
+        case 'date':
         return <div className="text-white">{new Date(deposit.transactionDate).toLocaleDateString()}</div>;
       case 'actions':
         return (
@@ -317,11 +328,22 @@ export default function DepositsPage() {
                 )}
 
                 {selectedDeposit.type === 'wallet' && (
-                  <DetailItem
-                    label="Wallet Address"
-                    value={selectedDeposit.senderWalletAddress}
-                    className="col-span-2 break-all"
-                  />
+                  <div className="col-span-2">
+                    <div className="font-semibold text-yellow-500 mb-2">Wallet Details</div>
+                    <div className="flex items-center gap-2 text-white">
+                      <span className="font-semibold">Address:</span>
+                      <span className="break-all flex-1">{selectedDeposit.senderWalletAddress || '-'}</span>
+                      {selectedDeposit.senderWalletAddress && (
+                        <button 
+                          onClick={() => handleCopy(selectedDeposit.senderWalletAddress!)} 
+                          className="p-1 hover:bg-yellow-500/20 rounded"
+                          title="Copy wallet address"
+                        >
+                          <ClipboardIcon className="w-4 h-4 text-yellow-500" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 )}
 
                 {selectedDeposit.notes && (
@@ -330,12 +352,15 @@ export default function DepositsPage() {
 
                 {selectedDeposit.proofImageUrl && (
                   <div className="col-span-2">
-                    <div className="font-semibold mb-2">Proof of Payment</div>
-                    <img
-                      src={selectedDeposit.proofImageUrl}
-                      alt="Proof"
-                      className="max-w-full rounded-lg"
-                    />
+                    <div className="font-semibold text-yellow-500 mb-2">Proof of Payment</div>
+                    <div className="bg-gray-900 rounded-lg p-4">
+                      <img
+                        src={selectedDeposit.proofImageUrl}
+                        alt="Proof of Payment"
+                        className="max-w-full h-auto rounded-lg border border-yellow-500/20"
+                        style={{ maxHeight: '400px' }}
+                      />
+                    </div>
                   </div>
                 )}
               </div>
@@ -357,7 +382,7 @@ export default function DepositsPage() {
 
 interface DetailItemProps {
   label: string;
-  value: React.ReactNode;
+  value: ReactNode;
   className?: string;
 }
 
