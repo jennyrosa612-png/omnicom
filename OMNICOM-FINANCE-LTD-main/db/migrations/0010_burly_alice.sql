@@ -1,0 +1,1 @@
+ALTER TABLE "user_referral" ADD COLUMN "used" boolean DEFAULT false;
